@@ -6,6 +6,7 @@ type Db = PostgresJsDatabase<typeof schema>;
 
 const globalForDb = globalThis as unknown as {
   __dbClient?: ReturnType<typeof postgres>;
+  __dbClientKey?: string;
 };
 
 function createDb(): Db {
@@ -25,31 +26,38 @@ function createDb(): Db {
     );
   }
 
-  const client =
-    globalForDb.__dbClient ??
-    postgres(process.env.DATABASE_URL, {
-      prepare: false,
-      max: 1,
-      // Never pipeline: Supabase's transaction pooler drops a query sent on a
-      // connection that is still busy, so it hangs forever. This is what used
-      // to stall `next build`, and it can hit overlapping requests too.
-      max_pipeline: 1,
-      connect_timeout: 5,
-      idle_timeout: 20,
-      max_lifetime: 60 * 30,
-      ssl: 'require',
-      queue_timeout: 10,
-      backoff: (attempt) => Math.min(attempt * 0.5, 3),
-      connection: {
-        statement_timeout: 10_000,
-      },
-    });
+  const options = {
+    prepare: false,
+    max: 1,
+    // Never pipeline: Supabase's transaction pooler drops a query sent on a
+    // connection that is still busy, so it hangs forever. This is what used
+    // to stall `next build`, and it can hit overlapping requests too.
+    max_pipeline: 1,
+    connect_timeout: 5,
+    idle_timeout: 20,
+    max_lifetime: 60 * 30,
+    ssl: 'require' as const,
+    queue_timeout: 10,
+    backoff: (attempt: number) => Math.min(attempt * 0.5, 3),
+    connection: {
+      statement_timeout: 10_000,
+    },
+  };
 
-  if (process.env.NODE_ENV !== 'production') {
-    globalForDb.__dbClient = client;
+  if (process.env.NODE_ENV === 'production') {
+    return drizzle(postgres(process.env.DATABASE_URL, options), { schema });
   }
 
-  return drizzle(client, { schema });
+  // In dev the client outlives hot reloads. Replace it when its settings
+  // change, or a long-running server keeps using the old connection.
+  const key = JSON.stringify([process.env.DATABASE_URL, options]);
+  if (!globalForDb.__dbClient || globalForDb.__dbClientKey !== key) {
+    void globalForDb.__dbClient?.end({ timeout: 0 }).catch(() => {});
+    globalForDb.__dbClient = postgres(process.env.DATABASE_URL, options);
+    globalForDb.__dbClientKey = key;
+  }
+
+  return drizzle(globalForDb.__dbClient, { schema });
 }
 
 let dbInstance: Db | undefined;
