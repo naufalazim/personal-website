@@ -14,32 +14,40 @@ export type BlogPostMeta = {
   metadata: {
     title: string;
     publishedAt: string;
+    updatedAt: string;
     summary: string;
+    tags: string[];
     image?: string;
+    seoTitle?: string;
+    seoDescription?: string;
   };
 };
 
 export type BlogPost = BlogPostMeta & { content: string };
 
 function toBlogPostMeta(
-  post: Omit<Post, 'content'>
+  post: Omit<Post, 'id' | 'content' | 'status'>
 ): BlogPostMeta {
   return {
     slug: post.slug,
     metadata: {
       title: post.title,
       publishedAt: (post.publishedAt ?? post.createdAt).toISOString(),
+      updatedAt: post.updatedAt.toISOString(),
       summary: post.excerpt ?? '',
+      tags: post.tags,
       image: post.coverImage ?? undefined,
+      seoTitle: post.seoTitle ?? undefined,
+      seoDescription: post.seoDescription ?? undefined,
     },
   };
 }
 
-// Cached: this backs the homepage, /blog, /rss, and /sitemap.xml, all of
-// which were hitting the DB on every single request. Pages stay
-// `force-dynamic` (see CLAUDE.md on why) — only the query result is
-// cached, invalidated instantly on publish/edit/delete via revalidateTag,
-// with `revalidate` below as a ceiling in case that ever gets missed.
+// Cached: this backs the homepage, /blog, /rss, and /sitemap.xml. Those
+// routes are static (ISR) and inherit this tag and `revalidate`, so an admin
+// write refreshes them instantly, with `revalidate` as a ceiling in case that
+// ever gets missed. Bump the `-vN` key suffix whenever BlogPostMeta changes
+// shape: Vercel's data cache outlives a deploy.
 // Deliberately excludes `content` — nothing in the list/feed/sitemap
 // callers reads post bodies, only `getPostBySlug` (the detail page) does.
 export const getPublishedPosts = unstable_cache(
@@ -50,8 +58,12 @@ export const getPublishedPosts = unstable_cache(
         title: posts.title,
         excerpt: posts.excerpt,
         coverImage: posts.coverImage,
+        tags: posts.tags,
+        seoTitle: posts.seoTitle,
+        seoDescription: posts.seoDescription,
         publishedAt: posts.publishedAt,
         createdAt: posts.createdAt,
+        updatedAt: posts.updatedAt,
       })
       .from(posts)
       .where(eq(posts.status, 'published'))
@@ -60,7 +72,7 @@ export const getPublishedPosts = unstable_cache(
     const rows = limit ? await query.limit(limit) : await query;
     return rows.map(toBlogPostMeta);
   },
-  ['published-posts'],
+  ['published-posts-v2'],
   { tags: [POSTS_CACHE_TAG], revalidate: 60 }
 );
 
@@ -80,7 +92,7 @@ export const getPostBySlug = cache(
 
       return row ? { ...toBlogPostMeta(row), content: row.content } : undefined;
     },
-    ['post-by-slug'],
+    ['post-by-slug-v2'],
     { tags: [POSTS_CACHE_TAG], revalidate: 60 }
   )
 );

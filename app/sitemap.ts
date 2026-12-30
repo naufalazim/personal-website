@@ -1,24 +1,20 @@
+import type { MetadataRoute } from 'next';
+import { getCategories } from '@/app/blog/utils';
 import { getPublishedPosts } from '@/lib/posts';
 import { baseUrl } from '@/lib/site';
 
-export const dynamic = 'force-dynamic';
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const posts = await getPublishedPosts();
 
-export default async function sitemap() {
-  const routes = ['', '/blog'].map((route) => ({
-    url: `${baseUrl}${route}`,
-    lastModified: new Date().toISOString().split('T')[0],
-  }));
-
-  let blogs: { url: string; lastModified: string }[] = [];
-  try {
-    const posts = await getPublishedPosts();
-    blogs = posts.map((post) => ({
+  return [
+    { url: baseUrl },
+    { url: `${baseUrl}/blog` },
+    ...getCategories(posts).map(({ slug }) => ({
+      url: `${baseUrl}/blog/category/${encodeURIComponent(slug)}`,
+    })),
+    ...posts.map((post) => ({
       url: `${baseUrl}/blog/${post.slug}`,
-      lastModified: post.metadata.publishedAt,
-    }));
-  } catch (error) {
-    console.error('sitemap: failed to load posts', error);
-  }
-
-  return [...routes, ...blogs];
+      lastModified: post.metadata.updatedAt,
+    })),
+  ];
 }

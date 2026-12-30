@@ -14,9 +14,9 @@ export function ExperienceFlow() {
           <p className="text-sm text-neutral-500 dark:text-neutral-400">
             {exp.period}
           </p>
-          <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+          <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
             {exp.role}
-          </h3>
+          </h2>
           <p className={`font-bold ${exp.color}`}>{exp.company}</p>
           <p className="text-neutral-600 dark:text-neutral-400 text-sm mt-1">
             {exp.description}
