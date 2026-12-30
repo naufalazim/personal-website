@@ -182,7 +182,7 @@ export function PostEditor({
             />
           </TabsContent>
           <TabsContent value="preview">
-            <div className="prose min-h-40 rounded-md border px-4 py-3">
+            <div className="post-body font-serif min-h-40 rounded-md border px-4 py-3">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>
                 {content || '*Nothing to preview yet.*'}
               </ReactMarkdown>

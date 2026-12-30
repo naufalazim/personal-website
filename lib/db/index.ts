@@ -30,6 +30,10 @@ function createDb(): Db {
     postgres(process.env.DATABASE_URL, {
       prepare: false,
       max: 1,
+      // Never pipeline: Supabase's transaction pooler drops a query sent on a
+      // connection that is still busy, so it hangs forever. This is what used
+      // to stall `next build`, and it can hit overlapping requests too.
+      max_pipeline: 1,
       connect_timeout: 5,
       idle_timeout: 20,
       max_lifetime: 60 * 30,

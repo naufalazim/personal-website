@@ -4,8 +4,6 @@ import Image from 'next/image';
 import { ExperienceFlow } from './components/ExperienceFlow';
 import { Skills } from './components/Skills';
 
-export const dynamic = 'force-dynamic';
-
 export default function Page() {
   return (
     <section>
@@ -23,16 +21,17 @@ export default function Page() {
       </div>
 
       <h1 className="mb-8 text-2xl font-semibold tracking-tighter">About Me</h1>
-      <p className="mb-4">
+      <p className="mb-4 max-w-xl">
         Hi, I’m Naufal! 👋 I’m a{' '}
         <span className="font-bold text-yellow-500">Software Engineer</span>{' '}
         dedicated to building high-performance, scalable systems that power the
         banking and insurance sectors. Currently at
-        <span className="font-bold text-orange-500"> PwC</span> , I specialize
-        in Guidewire development (Java), modernizing core insurance platforms.
+        <span className="font-bold text-orange-500"> PwC</span>, I specialize in
+        Guidewire Integration development using Java, modernizing core insurance
+        platforms.
       </p>
 
-      <p className="mb-4">
+      <p className="mb-4 max-w-xl">
         My background includes architecting full-stack solutions for the
         <span className="font-bold text-yellow-500"> banking industry</span>,
         where I focused on optimizing performance and solving complex real-world

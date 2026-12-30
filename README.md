@@ -11,7 +11,7 @@ Live at [naufalazim.com](https://naufalazim.com), deployed on [Vercel](https://v
 - [Next.js 16](https://nextjs.org/) (App Router) + React 19 + TypeScript
 - [Tailwind CSS v4](https://tailwindcss.com/) (CSS-first configuration, no `tailwind.config.js`) + [shadcn/ui](https://ui.shadcn.com/)
 - Light/dark/system theme via [next-themes](https://github.com/pacocoursey/next-themes)
-- Blog posts stored in Supabase Postgres, queried with [Drizzle ORM](https://orm.drizzle.team/), rendered with `next-mdx-remote`
+- Blog posts stored in Supabase Postgres, queried with [Drizzle ORM](https://orm.drizzle.team/), rendered with `react-markdown`
 - Owner-only admin CMS (`/admin`) gated by Supabase Auth (GitHub OAuth, restricted to one email)
 
 ## Getting started

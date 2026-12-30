@@ -1,0 +1,473 @@
+/* Blog typography. `.post-body` is also used by the admin editor preview. */
+
+:root {
+  --post-accent: #1c5d9f;
+  --code-bg: #f6f7f8;
+  --code-comment: #5f6b76;
+  --code-keyword: #a3264a;
+  --code-string: #1f6b4a;
+  --code-number: #8a4b08;
+  --code-title: #1c5d9f;
+}
+
+.dark {
+  --post-accent: #8bbdf0;
+  --code-bg: #1b1c1e;
+  --code-comment: #98a2ac;
+  --code-keyword: #f191a8;
+  --code-string: #93cfae;
+  --code-number: #e5b27a;
+  --code-title: #8bbdf0;
+}
+
+.post-title {
+  font-family: var(--font-source-serif, Georgia), serif;
+  font-size: clamp(2.25rem, 1.75rem + 2.2vw, 3.375rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.post-summary {
+  font-family: var(--font-source-serif, Georgia), serif;
+  font-size: clamp(1.25rem, 1.15rem + 0.4vw, 1.4375rem);
+  line-height: 1.45;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+/* Layout: a text column, wide blocks that break out of it, and a TOC rail. */
+
+.post-layout {
+  --wide: 100%;
+  position: relative;
+}
+
+/* Below this a wide block would only stick out by a few pixels. */
+@media (min-width: 52rem) {
+  .post-layout {
+    --wide: min(56.25rem, 100cqw - 2 * var(--gutter));
+  }
+}
+
+.post-layout .post-wide {
+  width: var(--wide);
+  margin-inline: calc((100% - var(--wide)) / 2);
+}
+
+.toc-rail {
+  display: none;
+}
+
+.toc {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.toc a {
+  display: block;
+  padding-block: 0.3125rem;
+  color: var(--muted-foreground);
+}
+
+.toc a:hover,
+.toc a[aria-current] {
+  color: var(--foreground);
+}
+
+.toc a[aria-current] {
+  font-weight: 600;
+}
+
+.toc-inline {
+  margin-bottom: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.toc-inline summary {
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.toc-inline nav {
+  padding: 0 1rem 0.75rem;
+}
+
+.toc-inline a {
+  padding-block: 0.5rem;
+  font-size: 1rem;
+}
+
+/* From here the rail fits beside the text; wide blocks give way to it until
+   there is room for their full 900px as well. */
+@media (min-width: 73rem) {
+  .toc-inline {
+    display: none;
+  }
+
+  .toc-rail {
+    --rail: 12.5rem;
+    display: block;
+    position: absolute;
+    inset-block: 0;
+    left: calc(50% + var(--wide) / 2 + 1.5rem);
+    width: var(--rail);
+  }
+
+  .post-layout:has(.toc-rail) {
+    --wide: var(--column);
+  }
+
+  .toc-rail .toc {
+    position: sticky;
+    top: 2rem;
+    max-height: calc(100vh - 4rem);
+    overflow-y: auto;
+  }
+
+  .toc-rail p {
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 79rem) {
+  .post-layout:has(.toc-rail) {
+    --wide: min(56.25rem, 100cqw - 30rem);
+  }
+}
+
+/* Body text */
+
+.post-body {
+  font-size: 1.125rem;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 48rem) {
+  .post-body {
+    font-size: 1.25rem;
+  }
+}
+
+.post-body > * {
+  margin-block: 0 1.4em;
+}
+
+.post-body > :last-child {
+  margin-bottom: 0;
+}
+
+.post-body p {
+  text-wrap: pretty;
+}
+
+.post-body :is(h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  scroll-margin-top: 2rem;
+}
+
+.post-body h2 {
+  margin-block: 2em 0.6em;
+  font-size: 1.6em;
+}
+
+.post-body h3 {
+  margin-block: 1.8em 0.5em;
+  font-size: 1.3em;
+}
+
+.post-body :is(h4, h5, h6) {
+  margin-block: 1.8em 0.4em;
+  font-size: 1.08em;
+}
+
+.post-body :is(h2, h3, h4) + :is(h3, h4, h5) {
+  margin-top: 0.8em;
+}
+
+.post-body > :first-child,
+.post-body > hr + * {
+  margin-top: 0;
+}
+
+.post-body .heading-anchor {
+  margin-inline-start: 0.35em;
+  font-weight: 400;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  opacity: 0;
+}
+
+.post-body :is(h2, h3, h4, h5, h6):hover .heading-anchor,
+.post-body .heading-anchor:focus-visible {
+  opacity: 1;
+}
+
+.post-body a {
+  color: var(--post-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+.post-body a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.post-body strong {
+  font-weight: 650;
+}
+
+.post-body :is(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+
+.post-body ul {
+  list-style: disc;
+}
+
+.post-body ol {
+  list-style: decimal;
+}
+
+.post-body li + li,
+.post-body li > :is(ul, ol) {
+  margin-top: 0.45em;
+}
+
+.post-body li > p + * {
+  margin-top: 0.8em;
+}
+
+.post-body li::marker {
+  color: var(--muted-foreground);
+}
+
+.post-body .contains-task-list {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.post-body .task-list-item {
+  padding-inline-start: 1.6em;
+}
+
+.post-body .task-list-item input {
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline: -1.6em 0.45em;
+  vertical-align: -0.08em;
+  accent-color: var(--post-accent);
+}
+
+.post-body blockquote {
+  padding-inline-start: 1.25em;
+  border-inline-start: 3px solid var(--border);
+  font-style: italic;
+}
+
+.post-body blockquote > * + * {
+  margin-top: 0.8em;
+}
+
+.post-body hr {
+  width: 6rem;
+  margin: 3em auto;
+  border-top: 1px solid var(--muted-foreground);
+}
+
+/* Code */
+
+.post-body :is(code, pre) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.post-body :not(pre) > code {
+  padding: 0.12em 0.35em;
+  border-radius: 0.25rem;
+  background: var(--code-bg);
+  font-size: 0.83em;
+  font-style: normal;
+}
+
+.post-body pre {
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--code-bg);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.post-body .code-block {
+  border-radius: 0.5rem;
+  background: var(--code-bg);
+}
+
+.post-body .code-block pre {
+  padding-top: 0.25rem;
+}
+
+.post-body .code-block-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.5rem 0 1.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  color: var(--code-comment);
+}
+
+.post-body .code-block-bar button {
+  min-height: 2rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.post-body .code-block-bar button:hover {
+  background: var(--border);
+  color: var(--foreground);
+}
+
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: var(--code-comment);
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-name,
+.hljs-deletion {
+  color: var(--code-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-selector-attr {
+  color: var(--code-string);
+}
+
+.hljs-number,
+.hljs-symbol,
+.hljs-variable,
+.hljs-template-variable {
+  color: var(--code-number);
+}
+
+.hljs-title,
+.hljs-attr,
+.hljs-attribute,
+.hljs-built_in,
+.hljs-type,
+.hljs-section,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: var(--code-title);
+}
+
+/* Tables */
+
+.post-body .table-scroll {
+  overflow-x: auto;
+}
+
+.post-body table {
+  display: table;
+  width: 100%;
+  max-width: none;
+  border-collapse: collapse;
+  white-space: normal;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.post-body :is(th, td) {
+  min-width: 7rem;
+  padding: 0.625rem 1.25rem 0.625rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.post-body :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.post-body th {
+  font-weight: 600;
+  border-bottom-color: var(--muted-foreground);
+}
+
+/* Images */
+
+.post-body figure {
+  margin-block: 2.2em;
+}
+
+.post-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
+
+.post-body figure img {
+  margin-inline: auto;
+}
+
+.post-body figcaption {
+  max-width: var(--column);
+  margin: 0.75rem auto 0;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Footnotes */
+
+.post-body sup {
+  font-family: var(--font-sans);
+  font-size: 0.7em;
+  line-height: 0;
+}
+
+.post-body [data-footnote-ref] {
+  padding-inline: 0.2em;
+  text-decoration: none;
+  scroll-margin-top: 4rem;
+}
+
+.post-body .footnotes {
+  margin-top: 3em;
+  padding-top: 1.5em;
+  border-top: 1px solid var(--border);
+  font-size: 0.85em;
+}
+
+.post-body .footnotes li {
+  scroll-margin-top: 2rem;
+}
+
+.post-body .footnotes li:target {
+  background: var(--code-bg);
+}

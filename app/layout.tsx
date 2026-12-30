@@ -5,7 +5,7 @@ import { Navbar } from './components/nav';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import Footer from './components/footer';
-import { baseUrl } from '@/lib/site';
+import { baseUrl, rssAlternate } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/components/theme-provider';
 
@@ -26,6 +26,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     type: 'website',
   },
+  alternates: { types: rssAlternate },
   robots: {
     index: true,
     follow: true,
@@ -61,24 +62,21 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <div className="max-w-xl mx-4 mt-8 lg:mx-auto">
-            <a
-              href="#main-content"
-              className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:ring-2 focus:ring-ring"
-            >
-              Skip to content
-            </a>
-            <main
-              id="main-content"
-              className="flex-auto min-w-0 mt-6 flex flex-col px-2 md:px-0"
-            >
-              <Navbar />
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:ring-2 focus:ring-ring"
+          >
+            Skip to content
+          </a>
+          <div className="site-shell">
+            <Navbar />
+            <main id="main-content" className="min-w-0">
               {children}
-              <Footer />
-              <Analytics />
-              <SpeedInsights />
             </main>
+            <Footer />
           </div>
+          <Analytics />
+          <SpeedInsights />
         </ThemeProvider>
       </body>
     </html>
