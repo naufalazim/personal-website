@@ -1,7 +1,7 @@
 export const experiences = [
   {
     company: 'PricewaterhouseCoopers (PwC)',
-    role: 'Experienced Associate – Software Developer',
+    role: 'Software Engineer (Integration Developer)',
     period: 'Jul 2025 – Present',
     description:
       'Working on Guidewire PolicyCenter integration and enterprise insurance solutions.',
@@ -9,7 +9,7 @@ export const experiences = [
   },
   {
     company: 'Hong Leong Bank',
-    role: 'Software Engineer',
+    role: 'FullStack Software Developer',
     period: 'Jul 2024 – Jun 2025',
     description:
       'Built full-stack internal banking applications using Angular and Node.js.',
@@ -19,7 +19,7 @@ export const experiences = [
   },
   {
     company: 'Silverlake Axis',
-    role: 'Software Engineer',
+    role: 'Java Software Engineer',
     period: 'Sept 2023 – Jun 2024',
     description:
       'Developed high-performance batch processing systems using Spring Batch.',
