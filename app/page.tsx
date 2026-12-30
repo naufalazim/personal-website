@@ -20,20 +20,22 @@ export default function Page() {
         </div>
       </div>
 
-      <h1 className="mb-8 text-2xl font-semibold tracking-tighter">About Me</h1>
-      <p className="mb-4 max-w-xl">
-        Hi, I’m Naufal! 👋 I’m a{' '}
-        <span className="font-bold text-yellow-500">Software Engineer</span>{' '}
+      <h1 className="mb-8 font-serif text-2xl font-semibold tracking-tighter">
+        Naufal Azim
+      </h1>
+      <p className="mb-4 max-w-xl font-serif">
+        Hi, I’m a{' '}
+        <span className="font-[650] text-yellow-500">Software Engineer</span>{' '}
         dedicated to building high-performance, scalable systems that power the
         banking and insurance sectors. Currently at
-        <span className="font-bold text-orange-500"> PwC</span>, I specialize in
-        Guidewire Integration development using Java, modernizing core insurance
-        platforms.
+        <span className="font-[650] text-orange-500"> PwC</span>, I specialize
+        in Guidewire Integration development using Java, modernizing core
+        insurance platforms.
       </p>
 
-      <p className="mb-4 max-w-xl">
+      <p className="mb-4 max-w-xl font-serif">
         My background includes architecting full-stack solutions for the
-        <span className="font-bold text-yellow-500"> banking industry</span>,
+        <span className="font-[650] text-yellow-500"> banking industry</span>,
         where I focused on optimizing performance and solving complex real-world
         problems. I’m a firm believer in clean code and continuous learning,
         currently honing my expertise in enterprise architecture.
@@ -46,7 +48,7 @@ export default function Page() {
       </div>
       <div className="my-8">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold tracking-tighter">
+          <h2 className="font-serif text-xl font-semibold tracking-tighter">
             Recent posts
           </h2>
           <Link

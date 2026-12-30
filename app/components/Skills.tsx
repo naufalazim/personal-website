@@ -18,7 +18,7 @@ export const Skills = () => {
 
   return (
     <section className="my-8">
-      <h2 className="mb-4 text-xl font-semibold tracking-tighter text-neutral-900 dark:text-neutral-100">
+      <h2 className="mb-4 font-serif text-xl font-semibold tracking-tighter text-neutral-900 dark:text-neutral-100">
         Technical Skills
       </h2>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">

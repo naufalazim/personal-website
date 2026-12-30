@@ -1,6 +1,6 @@
 import './global.css';
 import type { Metadata } from 'next';
-import { Geist } from 'next/font/google';
+import { Geist, Source_Serif_4 } from 'next/font/google';
 import { Navbar } from './components/nav';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/next';
@@ -10,6 +10,12 @@ import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/components/theme-provider';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
+const sourceSerif = Source_Serif_4({
+  subsets: ['latin'],
+  style: ['normal', 'italic'],
+  axes: ['opsz'],
+  variable: '--font-source-serif',
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
@@ -51,7 +57,8 @@ export default function RootLayout({
       className={cn(
         'bg-background text-foreground',
         'font-sans',
-        geist.variable
+        geist.variable,
+        sourceSerif.variable
       )}
       suppressHydrationWarning
     >
