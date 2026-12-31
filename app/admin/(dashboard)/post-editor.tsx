@@ -69,6 +69,8 @@ export function PostEditor({
   function handleSubmit(formData: FormData, status: 'draft' | 'published') {
     formData.set('status', status);
     formData.set('coverImage', coverImage);
+    // The textarea is unmounted while the Preview tab is open.
+    formData.set('content', content);
 
     startTransition(async () => {
       const result =
