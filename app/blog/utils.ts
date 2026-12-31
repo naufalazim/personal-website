@@ -64,6 +64,7 @@ export function plainExcerpt(markdown: string, maxLength = 155) {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[\^[^\]]+\]:?/g, '')
+    .replace(/<\/?[a-z][^>]*>/gi, ' ')
     .replace(/[*`~>|]/g, '')
     .replace(/\s+/g, ' ')
     .trim();

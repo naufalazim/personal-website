@@ -3,19 +3,15 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import Image from 'next/image';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  createPostAction,
-  updatePostAction,
-  uploadCoverImageAction,
-} from './actions';
+import { IMAGE_TYPES } from '@/lib/image-rules';
+import { createPostAction, updatePostAction } from './actions';
+import { MarkdownEditor, type PreviewAction } from './markdown-editor';
+import { uploadImage } from './upload-image';
 import type { Post } from '@/lib/db/schema';
 
 function slugify(value: string) {
@@ -30,9 +26,11 @@ function slugify(value: string) {
 export function PostEditor({
   mode,
   post,
+  previewAction,
 }: {
   mode: 'create' | 'edit';
   post?: Post;
+  previewAction: PreviewAction;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -42,7 +40,10 @@ export function PostEditor({
   const [title, setTitle] = useState(post?.title ?? '');
   const [slug, setSlug] = useState(post?.slug ?? '');
   const [slugTouched, setSlugTouched] = useState(mode === 'edit');
-  const [content, setContent] = useState(post?.content ?? '');
+  const [content, setContent] = useState(
+    // Saved with CRLF; textareas use LF, and the toolbar relies on offsets.
+    (post?.content ?? '').replace(/\r\n/g, '\n')
+  );
   const [coverImage, setCoverImage] = useState(post?.coverImage ?? '');
 
   function handleTitleChange(value: string) {
@@ -54,9 +55,7 @@ export function PostEditor({
 
   async function handleCoverUpload(file: File) {
     setIsUploading(true);
-    const formData = new FormData();
-    formData.set('file', file);
-    const result = await uploadCoverImageAction(formData);
+    const result = await uploadImage(file);
     setIsUploading(false);
 
     if ('error' in result) {
@@ -138,7 +137,7 @@ export function PostEditor({
           ref={fileInputRef}
           id="cover"
           type="file"
-          accept="image/*"
+          accept={Object.keys(IMAGE_TYPES).join(',')}
           className="hidden"
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -167,30 +166,12 @@ export function PostEditor({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label>Content (Markdown)</Label>
-        <Tabs defaultValue="write">
-          <TabsList>
-            <TabsTrigger value="write">Write</TabsTrigger>
-            <TabsTrigger value="preview">Preview</TabsTrigger>
-          </TabsList>
-          <TabsContent value="write">
-            <Textarea
-              name="content"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              rows={16}
-              className="font-mono text-sm"
-              required
-            />
-          </TabsContent>
-          <TabsContent value="preview">
-            <div className="post-body font-serif min-h-40 rounded-md border px-4 py-3">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                {content || '*Nothing to preview yet.*'}
-              </ReactMarkdown>
-            </div>
-          </TabsContent>
-        </Tabs>
+        <Label htmlFor="content">Content (Markdown or HTML)</Label>
+        <MarkdownEditor
+          value={content}
+          onChange={setContent}
+          previewAction={previewAction}
+        />
       </div>
 
       <div className="flex gap-2">

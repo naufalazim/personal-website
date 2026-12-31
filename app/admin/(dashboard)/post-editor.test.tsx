@@ -8,7 +8,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('./actions', () => ({
   createPostAction: vi.fn(),
   updatePostAction: vi.fn(),
-  uploadCoverImageAction: vi.fn(),
+  startImageUploadAction: vi.fn(),
+  finishImageUploadAction: vi.fn(),
 }));
 
 describe('PostEditor', () => {
@@ -18,7 +19,9 @@ describe('PostEditor', () => {
     'publishes every field from the %s tab',
     async (tab) => {
       const user = userEvent.setup();
-      const { container } = render(<PostEditor mode="create" />);
+      const { container } = render(
+        <PostEditor mode="create" previewAction={async () => 'preview'} />
+      );
 
       await user.type(screen.getByLabelText('Title'), 'My post');
       await user.type(

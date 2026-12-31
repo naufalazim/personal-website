@@ -225,7 +225,7 @@
   text-decoration-thickness: 2px;
 }
 
-.post-body strong {
+.post-body :is(b, strong) {
   font-weight: 650;
 }
 

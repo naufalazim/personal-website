@@ -9,11 +9,19 @@ import {
   type ExtraProps,
 } from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
+import rehypeRaw from 'rehype-raw';
+import rehypeSanitize from 'rehype-sanitize';
+import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 import { slugify } from '@/app/blog/utils';
 import { CopyButton } from '@/components/blog/copy-button';
 import { getImageDimensions } from '@/lib/image-dimensions';
+import {
+  postSchema,
+  remarkLiteralGenerics,
+  remarkSingleBreaks,
+} from '@/lib/markdown-sanitize';
 import { cn } from '@/lib/utils';
 
 export type Heading = { id: string; text: string; level: number };
@@ -63,9 +71,33 @@ function rehypeHeadings(headings: Heading[]) {
 const isImage = (node: ElementContent): node is Element =>
   node.type === 'element' && node.tagName === 'img';
 
+const isWide = ({ properties: { width, height } }: Element) =>
+  Number(width) >= WIDE_IMAGE_PX && Number(width) > Number(height);
+
+/** Wraps an image in a figure, using its title as the caption. */
+function toFigure(image: Element): Element {
+  const { title } = image.properties;
+  delete image.properties.title;
+  const children: Element[] = [image];
+  if (title) {
+    children.push({
+      type: 'element',
+      tagName: 'figcaption',
+      properties: {},
+      children: [{ type: 'text', value: String(title) }],
+    });
+  }
+  return {
+    type: 'element',
+    tagName: 'figure',
+    properties: isWide(image) ? { className: ['post-wide'] } : {},
+    children,
+  };
+}
+
 /**
- * Turns paragraphs holding only images into figures, captioned by the image
- * title: `![alt](src "caption")`. Also records each image's intrinsic size.
+ * Turns standalone images into figures, captioned by the image title:
+ * `![alt](src "caption")`. Also records each image's intrinsic size.
  */
 function rehypeFigures() {
   return async (tree: Root) => {
@@ -81,34 +113,27 @@ function rehypeFigures() {
     );
 
     visit(tree, 'element', (node, index, parent) => {
-      if (node.tagName !== 'p' || !parent || index === undefined) return;
+      if (!parent || index === undefined) return;
+
+      if (node.tagName === 'figure') {
+        const image = node.children.find(isImage);
+        if (image && isWide(image)) node.properties.className = ['post-wide'];
+        return SKIP;
+      }
+      if (isImage(node) && parent.type === 'root') {
+        parent.children[index] = toFigure(node);
+        return SKIP;
+      }
+      if (node.tagName !== 'p') return;
+
       const content = node.children.filter(
-        (child) => !(child.type === 'text' && !child.value.trim())
+        (child) =>
+          !(child.type === 'text' && !child.value.trim()) &&
+          !(child.type === 'element' && child.tagName === 'br')
       );
       if (!content.length || !content.every(isImage)) return;
 
-      const figures = content.filter(isImage).map((image): Element => {
-        const { title, width, height } = image.properties;
-        delete image.properties.title;
-        const wide =
-          Number(width) >= WIDE_IMAGE_PX && Number(width) > Number(height);
-        return {
-          type: 'element',
-          tagName: 'figure',
-          properties: wide ? { className: ['post-wide'] } : {},
-          children: title
-            ? [
-                image,
-                {
-                  type: 'element',
-                  tagName: 'figcaption',
-                  properties: {},
-                  children: [{ type: 'text', value: String(title) }],
-                },
-              ]
-            : [image],
-        };
-      });
+      const figures = content.filter(isImage).map(toFigure);
       parent.children.splice(index, 1, ...figures);
       return index + figures.length;
     });
@@ -121,6 +146,8 @@ function PostLink({
   ...props
 }: ComponentProps<'a'> & ExtraProps) {
   void node; // react-markdown passes it; it must not reach the DOM
+  // The sanitizer removed an unsafe address, so leave just the text.
+  if (!href) return <>{props.children}</>;
   if (href.startsWith('#')) return <a href={href} {...props} />;
   if (href.startsWith('/')) return <Link href={href} {...props} />;
   if (href.startsWith('mailto:')) return <a href={href} {...props} />;
@@ -226,8 +253,21 @@ export async function renderMarkdown(source: string) {
   const headings: Heading[] = [];
   const body = await MarkdownAsync({
     children: source,
-    remarkPlugins: [remarkGfm],
-    rehypePlugins: [[rehypeHeadings, headings], rehypeHighlight, rehypeFigures],
+    remarkPlugins: [
+      remarkGfm,
+      remarkBreaks,
+      remarkSingleBreaks,
+      remarkLiteralGenerics,
+    ],
+    rehypePlugins: [
+      // Parse the HTML in the post, then drop everything not on the allowlist.
+      // Later steps only ever see clean content.
+      rehypeRaw,
+      [rehypeSanitize, postSchema],
+      [rehypeHeadings, headings],
+      rehypeHighlight,
+      rehypeFigures,
+    ],
     components,
   });
   return { body, headings };

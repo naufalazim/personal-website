@@ -10,7 +10,8 @@ import {
   isSlugTaken,
   updatePost as dbUpdatePost,
 } from '@/lib/posts';
-import { createClient } from '@/lib/supabase/server';
+import { renderMarkdown } from '@/lib/markdown';
+import { createImageUpload, verifyImageUpload } from '@/lib/post-images';
 import type { NewPost } from '@/lib/db/schema';
 
 type ActionResult = { error: string } | void;
@@ -113,28 +114,25 @@ export async function deletePostAction(id: string): Promise<ActionResult> {
   revalidateBlog(existing?.slug);
 }
 
-export async function uploadCoverImageAction(
-  formData: FormData
+/** Step 1 of an image upload: a one-time link for the browser to upload to. */
+export async function startImageUploadAction(file: {
+  type: string;
+  size: number;
+}): Promise<{ path: string; token: string } | { error: string }> {
+  await requireAdmin();
+  return createImageUpload(file);
+}
+
+/** Step 2: check what actually arrived, deleting it if it isn't allowed. */
+export async function finishImageUploadAction(
+  path: string
 ): Promise<{ url: string } | { error: string }> {
   await requireAdmin();
-  const file = formData.get('file');
+  return verifyImageUpload(path);
+}
 
-  if (!(file instanceof File) || file.size === 0) {
-    return { error: 'No file provided.' };
-  }
-
-  const supabase = await createClient();
-  const extension = file.name.split('.').pop() ?? 'jpg';
-  const path = `${crypto.randomUUID()}.${extension}`;
-
-  const { error } = await supabase.storage
-    .from('post-covers')
-    .upload(path, file, { contentType: file.type });
-
-  if (error) {
-    return { error: `Upload failed: ${error.message}` };
-  }
-
-  const { data } = supabase.storage.from('post-covers').getPublicUrl(path);
-  return { url: data.publicUrl };
+/** Renders a draft exactly as the published post would be. */
+export async function previewPostAction(markdown: string) {
+  await requireAdmin();
+  return (await renderMarkdown(markdown)).body;
 }
