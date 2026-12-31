@@ -80,3 +80,29 @@ describe('HTML in posts', () => {
     expect(container).toHaveTextContent('A List<String> here');
   });
 });
+
+describe('images in posts', () => {
+  const image = (alt: string) => `![${alt}](https://example.com/${alt}.png)`;
+
+  it('separates images typed right next to text', async () => {
+    const { container } = await renderPost(
+      `Above\n${image('a')}\nBelow\n${image('b')}\n${image('c')}`
+    );
+    const blocks = Array.from(container.children, (el) => el.tagName);
+    expect(blocks).toEqual(['P', 'FIGURE', 'P', 'FIGURE', 'FIGURE']);
+    expect(container.querySelector('br')).toBeNull();
+  });
+
+  it('gives linked images their own space and keeps the link', async () => {
+    const { container } = await renderPost(
+      `[${image('a')}](https://example.com)`
+    );
+    expect(container.querySelector('figure > a > img')).not.toBeNull();
+  });
+
+  it('leaves images within a sentence in place', async () => {
+    const { container } = await renderPost(`An ${image('icon')} inline`);
+    expect(container.querySelector('p > img')).not.toBeNull();
+    expect(container.querySelector('figure')).toBeNull();
+  });
+});

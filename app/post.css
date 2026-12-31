@@ -418,18 +418,42 @@
 
 /* Images */
 
-.post-body figure {
-  margin-block: 2.2em;
+.post-body {
+  --image-max-height: 22.5rem;
+  --image-gap: 1.75rem;
+}
+
+@media (min-width: 48rem) {
+  .post-body {
+    --image-max-height: 30rem;
+    --image-gap: 2.5rem;
+  }
+}
+
+/* Vertical margins collapse, so neighbouring images share one gap. */
+.post-body :is(figure, li > figure, blockquote > figure) {
+  margin-block: var(--image-gap);
 }
 
 .post-body img {
+  width: auto;
   max-width: 100%;
   height: auto;
-  border-radius: 0.5rem;
+  max-height: var(--image-max-height);
+}
+
+/* Known size: narrow tall images to fit, and reserve the space up front. */
+.post-body img[style*='--image-ratio'] {
+  width: min(
+    100%,
+    var(--image-width),
+    var(--image-max-height) * var(--image-ratio)
+  );
 }
 
 .post-body figure img {
   margin-inline: auto;
+  border-radius: 0.75rem;
 }
 
 .post-body figcaption {

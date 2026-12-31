@@ -2,7 +2,7 @@ import type { Element, ElementContent, Root } from 'hast';
 import { toString } from 'hast-util-to-string';
 import Image from 'next/image';
 import Link from 'next/link';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, CSSProperties } from 'react';
 import {
   MarkdownAsync,
   type Components,
@@ -29,7 +29,12 @@ export type Heading = { id: string; text: string; level: number };
 // Blocks sit at text width unless their content needs the extra room.
 const WIDE_CODE_CHARS = 74;
 const WIDE_TABLE_COLUMNS = 5;
-const WIDE_IMAGE_PX = 1200;
+
+// Image limits, matching `--column` and `--image-max-height` in the CSS.
+const COLUMN_PX = 680;
+const IMAGE_MAX_HEIGHT = { mobile: 360, desktop: 480 };
+// Anything taller than a line or two of text can't sit within a sentence.
+const INLINE_IMAGE_PX = 64;
 
 /** Gives headings unique ids and permalinks, and collects H2-H4 for the TOC. */
 function rehypeHeadings(headings: Heading[]) {
@@ -68,17 +73,29 @@ function rehypeHeadings(headings: Heading[]) {
   };
 }
 
-const isImage = (node: ElementContent): node is Element =>
+const isImage = (node: ElementContent): node is Element & { tagName: 'img' } =>
   node.type === 'element' && node.tagName === 'img';
 
-const isWide = ({ properties: { width, height } }: Element) =>
-  Number(width) >= WIDE_IMAGE_PX && Number(width) > Number(height);
+const isBlank = (node: ElementContent) =>
+  node.type === 'text' && !node.value.trim();
+
+const isBreak = (node: ElementContent) =>
+  node.type === 'element' && node.tagName === 'br';
+
+/** The image in `node`, which may be wrapped in a link. */
+function getImage(node: ElementContent): Element | undefined {
+  if (isImage(node)) return node;
+  if (node.type !== 'element' || node.tagName !== 'a') return undefined;
+  const content = node.children.filter((child) => !isBlank(child));
+  return content.length === 1 && isImage(content[0]) ? content[0] : undefined;
+}
 
 /** Wraps an image in a figure, using its title as the caption. */
-function toFigure(image: Element): Element {
+function toFigure(node: Element): Element {
+  const image = getImage(node) ?? node;
   const { title } = image.properties;
   delete image.properties.title;
-  const children: Element[] = [image];
+  const children: Element[] = [node];
   if (title) {
     children.push({
       type: 'element',
@@ -87,12 +104,47 @@ function toFigure(image: Element): Element {
       children: [{ type: 'text', value: String(title) }],
     });
   }
-  return {
-    type: 'element',
-    tagName: 'figure',
-    properties: isWide(image) ? { className: ['post-wide'] } : {},
-    children,
+  return { type: 'element', tagName: 'figure', properties: {}, children };
+}
+
+/**
+ * Splits a paragraph around its images, so one typed right above or below a
+ * line of text still gets its own space. Small images within a sentence stay.
+ */
+function splitParagraph(paragraph: Element): Element[] {
+  const { children } = paragraph;
+  const isLineEdge = (node?: ElementContent) => !node || isBreak(node);
+  const visible = children.filter((child) => !isBlank(child));
+  const blocks: Element[] = [];
+  let text: ElementContent[] = [];
+
+  const flushText = () => {
+    while (text.length && (isBreak(text[0]) || isBlank(text[0]))) text.shift();
+    while (text.length && (isBreak(text.at(-1)!) || isBlank(text.at(-1)!))) {
+      text.pop();
+    }
+    if (text.length) blocks.push({ ...paragraph, children: text });
+    text = [];
   };
+
+  for (const child of children) {
+    const image = getImage(child);
+    const at = visible.indexOf(child);
+    const standsAlone =
+      visible.every((node) => isBreak(node) || getImage(node)) ||
+      (isLineEdge(visible[at - 1]) && isLineEdge(visible[at + 1]));
+    if (
+      image &&
+      (standsAlone || Number(image.properties.height) > INLINE_IMAGE_PX)
+    ) {
+      flushText();
+      blocks.push(toFigure(child as Element));
+    } else {
+      text.push(child);
+    }
+  }
+  flushText();
+  return blocks;
 }
 
 /**
@@ -115,27 +167,16 @@ function rehypeFigures() {
     visit(tree, 'element', (node, index, parent) => {
       if (!parent || index === undefined) return;
 
-      if (node.tagName === 'figure') {
-        const image = node.children.find(isImage);
-        if (image && isWide(image)) node.properties.className = ['post-wide'];
-        return SKIP;
-      }
-      if (isImage(node) && parent.type === 'root') {
+      if (node.tagName === 'figure') return SKIP;
+      if (parent.type === 'root' && getImage(node)) {
         parent.children[index] = toFigure(node);
         return SKIP;
       }
-      if (node.tagName !== 'p') return;
+      if (node.tagName !== 'p' || !node.children.some(getImage)) return;
 
-      const content = node.children.filter(
-        (child) =>
-          !(child.type === 'text' && !child.value.trim()) &&
-          !(child.type === 'element' && child.tagName === 'br')
-      );
-      if (!content.length || !content.every(isImage)) return;
-
-      const figures = content.filter(isImage).map(toFigure);
-      parent.children.splice(index, 1, ...figures);
-      return index + figures.length;
+      const blocks = splitParagraph(node);
+      parent.children.splice(index, 1, ...blocks);
+      return index + blocks.length;
     });
   };
 }
@@ -167,14 +208,28 @@ function PostImage({
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt={alt} title={title} loading="lazy" />;
   }
+  const naturalWidth = Number(width);
+  const ratio = naturalWidth / Number(height);
+  const fit = (maxHeight: number) =>
+    Math.round(Math.min(naturalWidth, COLUMN_PX, maxHeight * ratio));
+  const { mobile, desktop } = IMAGE_MAX_HEIGHT;
+
   return (
     <Image
       src={src}
       alt={alt}
       title={title}
-      width={Number(width)}
+      width={naturalWidth}
       height={Number(height)}
-      sizes="(min-width: 940px) 900px, calc(100vw - 40px)"
+      sizes={`(min-width: 768px) ${fit(desktop)}px, min(100vw - 40px, ${fit(mobile)}px)`}
+      // The CSS sizes the image from these, so its space is reserved before it
+      // loads.
+      style={
+        {
+          '--image-width': `${naturalWidth}px`,
+          '--image-ratio': ratio,
+        } as CSSProperties
+      }
     />
   );
 }
